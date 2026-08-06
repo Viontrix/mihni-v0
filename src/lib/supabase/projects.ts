@@ -12,7 +12,7 @@ export type ProjectRecord = {
   updated_at: string
 }
 
-type ProjectData = object
+export type ProjectData = object
 
 type CreateProjectInput = {
   name: string
