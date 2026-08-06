@@ -12,18 +12,23 @@ export type ProjectRecord = {
   updated_at: string
 }
 
+type ProjectData = object
+
 type CreateProjectInput = {
   name: string
-  toolId: string
+  toolId?: string
   toolName?: string
-  data?: Record<string, unknown>
+  data?: ProjectData
   thumbnail?: string | null
+  type?: string
+  content?: ProjectData
+  metadata?: Record<string, unknown>
 }
 
 type UpdateProjectInput = {
   id: string
   name?: string
-  data?: Record<string, unknown>
+  data?: ProjectData
   thumbnail?: string | null
 }
 
@@ -208,6 +213,14 @@ export async function createProject(project: CreateProjectInput) {
   const user = await getCurrentUser()
   if (!user) return null
 
+  const toolId = project.toolId ?? project.type
+  const projectData = project.data ?? project.content ?? {}
+
+  if (!toolId) {
+    console.error("Missing project tool id")
+    return null
+  }
+
   const plan = await getUserPlanLimits(user.id)
 
   if (!plan) {
@@ -245,9 +258,9 @@ export async function createProject(project: CreateProjectInput) {
     .insert({
       user_id: user.id,
       name: project.name,
-      tool_id: project.toolId,
+      tool_id: toolId,
       tool_name: project.toolName ?? null,
-      data: project.data ?? {},
+      data: projectData,
       thumbnail: project.thumbnail ?? null,
     })
     .select()
@@ -258,7 +271,7 @@ export async function createProject(project: CreateProjectInput) {
     return null
   }
 
-  const estimatedStorage = JSON.stringify(project.data ?? {}).length * 2
+  const estimatedStorage = JSON.stringify(projectData).length * 2
 
   const { error: usageUpdateError } = await supabase
     .from("usage_tracking")
